@@ -10,13 +10,16 @@ import re
 import secrets
 import shutil
 import tempfile
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 
 from .const import DEFAULT_ICON, DOMAIN, PAGES_DIR, VIEW_URL
+
+if TYPE_CHECKING:
+    from .portal import Portal
 
 SLUG_RE = re.compile(r"[a-z0-9][a-z0-9_-]{0,62}")
 HTML_SUFFIXES = (".html", ".htm")
@@ -78,6 +81,10 @@ class PageManager:
         self.hass = hass
         self.root = Path(hass.config.path(PAGES_DIR))
         self.pages: dict[str, Page] = {}
+        # Whether the sidebar gets an entry for the home page.
+        self.home_panel = True
+        # The separate web server, if it runs.
+        self.portal: Portal | None = None
         self._store: Store[dict[str, Any]] = Store(hass, 1, DOMAIN)
         # Scans and changes must not interleave, or a new page could get lost.
         self._lock = asyncio.Lock()

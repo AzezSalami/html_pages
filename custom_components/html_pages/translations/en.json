@@ -9,5 +9,31 @@
     "abort": {
       "single_instance_allowed": "HTML Pages is already set up."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home page",
+        "description": "The home page shows all your pages in one place.",
+        "data": {
+          "port_enabled": "Open the home page on its own port",
+          "port": "Port",
+          "home_panel": "Show \"My pages\" in the sidebar"
+        },
+        "data_description": {
+          "port_enabled": "Visitors log in with their Home Assistant account.",
+          "port": "Between 1024 and 65535, for example 8125. With Docker, also publish this port unless you use host networking."
+        }
+      }
+    },
+    "error": {
+      "port_in_use": "This port is already in use. Choose another one."
+    }
+  },
+  "issues": {
+    "port_failed": {
+      "title": "HTML Pages could not open port {port}",
+      "description": "The home page is not available on its own port: {error}\n\nChoose another port in the options of the HTML Pages integration."
+    }
   }
 }

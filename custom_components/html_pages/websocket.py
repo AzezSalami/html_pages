@@ -27,7 +27,7 @@ ICON = vol.Match(r"^[a-z0-9_-]+:[a-z0-9_-]+$", msg="Icons look like mdi:home")
 @callback
 def async_register(hass: HomeAssistant) -> None:
     """Register all commands."""
-    for command in (ws_list, ws_create, ws_update, ws_delete, ws_files):
+    for command in (ws_list, ws_create, ws_update, ws_delete, ws_files, ws_portal):
         websocket_api.async_register_command(hass, command)
 
 
@@ -129,3 +129,14 @@ async def ws_delete(hass, manager, connection, msg):
 async def ws_files(hass, manager, connection, msg):
     """List the files of a page."""
     return await manager.async_files(msg["slug"])
+
+
+@websocket_api.websocket_command({vol.Required("type"): "html_pages/portal"})
+@websocket_api.require_admin
+@websocket_api.async_response
+@_command
+async def ws_portal(hass, manager, connection, msg):
+    """Return where the home page is served, or None."""
+    if (portal := manager.portal) is None:
+        return None
+    return {"port": portal.port, "ssl": portal.uses_ssl}

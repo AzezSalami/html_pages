@@ -7,7 +7,14 @@ import logging
 from homeassistant.components import frontend, panel_custom
 from homeassistant.core import HomeAssistant, callback
 
-from .const import DOMAIN, MANAGER_PANEL, PAGE_PANEL_PREFIX, STATIC_URL, VERSION
+from .const import (
+    DOMAIN,
+    HOME_PANEL,
+    MANAGER_PANEL,
+    PAGE_PANEL_PREFIX,
+    STATIC_URL,
+    VERSION,
+)
 from .pages import PageManager
 
 _LOGGER = logging.getLogger(__name__)
@@ -31,6 +38,15 @@ async def async_sync_panels(hass: HomeAssistant, manager: PageManager) -> None:
             "config": {},
         }
     }
+    if manager.home_panel:
+        wanted[HOME_PANEL] = {
+            "webcomponent_name": "html-pages-home-panel",
+            "module_url": PAGES_JS,
+            "sidebar_title": "My pages",
+            "sidebar_icon": "mdi:view-grid",
+            "require_admin": False,
+            "config": {},
+        }
     for page in manager.pages.values():
         wanted[PAGE_PANEL_PREFIX + page.slug] = {
             "webcomponent_name": "html-page-panel",

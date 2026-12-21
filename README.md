@@ -29,6 +29,33 @@ Use relative links between files (`app.js`, `css/style.css`), not `/app.js`.
 
 `examples/entity-buttons` is a complete example you can drop in.
 
+## Home page
+
+**My pages** in the sidebar shows all pages as tiles.
+
+The same home page can run on its own port, full screen and without the Home
+Assistant interface, for example for wall tablets:
+
+1. Go to **Settings → Devices & services → HTML Pages** and open its options
+   (gear icon).
+2. Turn on **Open the home page on its own port**. The default port is 8125.
+3. Open `http://<your Home Assistant address>:8125` and log in with your Home
+   Assistant account. The login screen says that you give this address access;
+   that is your own home page. The browser stays logged in.
+
+Use the round button in the corner to go home or switch to another page. Each
+page has a fixed address to bookmark, such as `http://<address>:8125/entity-buttons/`.
+
+- Each user sees only the pages they may open.
+- The browser also connects to Home Assistant's normal port, on the same host
+  name. If you changed it with a Docker port mapping, this does not work.
+- With Docker without host networking, publish the extra port as well.
+- If Home Assistant uses its own SSL certificate, the home page uses it too, so
+  open it with `https://`.
+- Do not forward the port to the internet. Remote access through Home Assistant
+  Cloud does not include it; use **My pages** in the sidebar instead.
+- `HA.moreInfo()` shows a simple list of attributes on this port.
+
 ## Show a page on a dashboard
 
 Add the **HTML Page** card, or use YAML:
@@ -70,6 +97,7 @@ Every HTML page automatically gets a global `HA` object. No access token needed.
 | `HA.callWS(message)`, `HA.callApi(method, path, data)` | WebSocket and REST API |
 | `HA.subscribeEvents(callback, type)` | Listen to events |
 | `HA.navigate("/lovelace/0")`, `HA.moreInfo(id)` | Open a screen or an entity's dialog |
+| `HA.url(path)` | Full address of something in Home Assistant, such as an `entity_picture`; needed for pages on their own port |
 | `HA.user`, `HA.data`, `HA.darkMode`, `HA.hass` | User, card data, dark theme, full `hass` object |
 
 Theme colours are available as CSS variables, such as `var(--primary-color)`,
@@ -80,7 +108,12 @@ Theme colours are available as CSS variables, such as `var(--primary-color)`,
 
 - **Only add code you trust.** A page can do anything in Home Assistant that the
   person viewing it can do, and so can scripts it loads from other websites.
-- Page addresses contain a secret that changes on every restart, so pages only
-  work inside Home Assistant. Link to `/page-<name>` instead.
+- The addresses files are loaded from contain a secret that changes on every
+  restart. Do not link to them; use `/page-<name>`, or the address on your own port.
 - Files may be up to 32 MB each.
 - Removing the integration keeps the files in `<config>/html_pages`.
+
+## Credits
+
+Includes [home-assistant-js-websocket](https://github.com/home-assistant/home-assistant-js-websocket)
+9.11.0 (Apache License 2.0).

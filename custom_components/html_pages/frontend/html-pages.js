@@ -1,5 +1,8 @@
 /* HTML Pages: page frame, sidebar page panel and dashboard card. */
 
+/** Version of the integration, taken from the address of this file (?v=…). */
+export const VERSION = new URL(import.meta.url).searchParams.get("v");
+
 const define = (name, cls) => {
   if (!customElements.get(name)) customElements.define(name, cls);
 };
@@ -177,6 +180,92 @@ class HtmlPagePanel extends HTMLElement {
   }
 }
 define("html-page-panel", HtmlPagePanel);
+
+/** Tiles for all pages. Fires `open-page`; `address(page)` gives the links. */
+class HtmlPagesGrid extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" }).innerHTML = `
+      <style>
+        :host { display: block; max-width: 1100px; margin: 0 auto; padding: 16px; box-sizing: border-box; }
+        div { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+        a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 130px;
+            padding: 12px; box-sizing: border-box; text-align: center; text-decoration: none; overflow-wrap: anywhere;
+            font-size: 15px; font-weight: 500; color: var(--primary-text-color); background: var(--card-background-color);
+            border: 1px solid var(--divider-color); border-radius: var(--ha-card-border-radius, 12px); }
+        a:hover, a:focus-visible { border-color: var(--primary-color); }
+        ha-icon { --mdc-icon-size: 40px; color: var(--primary-color); }
+        p, footer { color: var(--secondary-text-color); }
+        footer { margin-top: 24px; font-size: 12px; text-align: center; }
+      </style><div></div><p hidden>There are no pages yet. An administrator can add them under HTML Pages in Home Assistant.</p><footer>HTML Pages ${VERSION}</footer>`;
+    adoptProperties(this, "address", "pages");
+  }
+
+  set pages(pages) {
+    this.shadowRoot.querySelector("p").hidden = pages.length > 0;
+    this.shadowRoot.querySelector("div").replaceChildren(...pages.map((page) => {
+      const link = document.createElement("a");
+      link.href = this.address(page);
+      const icon = document.createElement("ha-icon");
+      icon.icon = page.icon;
+      link.append(icon, page.title);
+      link.addEventListener("click", (ev) => {
+        // Leave opening in a new tab to the browser.
+        if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+        ev.preventDefault();
+        this.dispatchEvent(new CustomEvent("open-page", { detail: page }));
+      });
+      return link;
+    }));
+  }
+}
+define("html-pages-grid", HtmlPagesGrid);
+
+/** "My pages" in the sidebar. */
+class HtmlPagesHomePanel extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" }).innerHTML = `
+      <style>
+        :host { display: block; overflow: auto; background: var(--primary-background-color);
+                height: calc(100dvh - var(--safe-area-inset-top, 0px) - var(--safe-area-inset-bottom, 0px)); }
+        header { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px;
+                 background: var(--app-header-background-color, var(--primary-color));
+                 color: var(--app-header-text-color, #fff); font-size: 20px; }
+        button { background: none; border: 0; color: inherit; padding: 12px; cursor: pointer; line-height: 0; }
+      </style>
+      <header>
+        <button aria-label="Menu"><svg width="24" height="24" fill="currentColor"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></button>
+        <span>My pages</span>
+      </header>
+      <html-pages-grid></html-pages-grid>`;
+    this._grid = this.shadowRoot.querySelector("html-pages-grid");
+    this._grid.address = (page) => `/page-${page.slug}`;
+    this._grid.addEventListener("open-page", (ev) => {
+      history.pushState(null, "", `/page-${ev.detail.slug}`);
+      window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+    });
+    this.shadowRoot.querySelector("button").addEventListener("click", () =>
+      this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true }))
+    );
+    adoptProperties(this, "hass");
+  }
+
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    if (first && this.isConnected) this._load();
+  }
+
+  connectedCallback() {
+    if (this._hass) this._load();
+  }
+
+  async _load() {
+    this._grid.pages = await this._hass.callWS({ type: "html_pages/list" }).catch(() => []);
+  }
+}
+define("html-pages-home-panel", HtmlPagesHomePanel);
 
 /** Dashboard card. */
 class HtmlPageCard extends HTMLElement {

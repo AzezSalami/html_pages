@@ -108,6 +108,8 @@
       window.top.history.pushState(null, "", path);
       window.top.dispatchEvent(new window.top.CustomEvent("location-changed", { detail: { replace: false } }));
     },
+    /** Full address of something in Home Assistant, such as an entity_picture. */
+    url: (path) => hass().hassUrl(path),
     /** Show the standard dialog of an entity. */
     moreInfo(entityId) {
       host.element.dispatchEvent(new window.top.CustomEvent("hass-more-info", {

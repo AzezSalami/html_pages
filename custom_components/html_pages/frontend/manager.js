@@ -1,5 +1,5 @@
 /* HTML Pages: the administrator screen for adding and editing pages. */
-const { adoptProperties } = await import(`./html-pages.js${new URL(import.meta.url).search}`);
+const { adoptProperties, VERSION } = await import(`./html-pages.js${new URL(import.meta.url).search}`);
 
 const TEXT_FILE = /\.(html?|m?js|css|json|txt|md|svg|xml|csv|ya?ml|webmanifest|map|ts)$/i;
 const slugify = (text) =>
@@ -35,6 +35,8 @@ const STYLE = `
   .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .grow { flex: 1; min-width: 160px; }
   .name { font-size: 16px; font-weight: 500; }
+  a { color: var(--primary-color); }
+  .version { font-size: 12px; text-align: center; margin-top: 24px; }
   .muted { color: var(--secondary-text-color); }
   .drop { border: 2px dashed var(--divider-color); text-align: center; padding: 24px; }
   .drop.over { border-color: var(--primary-color); }
@@ -184,7 +186,10 @@ class HtmlPagesManager extends HTMLElement {
       h("button", { onclick: () => folder.click() }, "Choose folder"),
       h("button", { className: "primary", onclick: () => this._newEmpty() }, "Start from a template")), files, folder);
 
+    const portal = await this._ws("portal").catch(() => null);
+    const homeUrl = portal && `${portal.ssl ? "https" : "http"}://${location.hostname}:${portal.port}/`;
     this._layout("HTML Pages", null, null, h("main", {}, drop,
+      homeUrl && h("p", {}, "Home page: ", h("a", { href: homeUrl, target: "_blank", rel: "noopener" }, homeUrl)),
       pages.map((page) => h("div", { className: "card row" },
         h("ha-icon", { icon: page.icon }),
         h("div", { className: "grow" },
@@ -194,7 +199,8 @@ class HtmlPagesManager extends HTMLElement {
         h("button", { onclick: () => this._showEditor(page) }, "Edit"),
         h("button", { onclick: () => this._settings(page) }, "Settings"),
         h("button", { className: "danger", onclick: () => this._deletePage(page) }, "Delete"))),
-      !pages.length && h("p", { className: "muted" }, "No pages yet.")));
+      !pages.length && h("p", { className: "muted" }, "No pages yet."),
+      h("p", { className: "muted version" }, `Version ${VERSION}`)));
   }
 
   _navigate(path) {
