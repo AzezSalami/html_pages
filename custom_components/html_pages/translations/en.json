@@ -17,8 +17,7 @@
         "description": "The home page shows all your pages in one place.",
         "data": {
           "port_enabled": "Open the home page on its own port",
-          "port": "Port",
-          "home_panel": "Show \"My pages\" in the sidebar"
+          "port": "Port"
         },
         "data_description": {
           "port_enabled": "Visitors log in with their Home Assistant account.",

@@ -32,7 +32,8 @@ SHELL = """<!DOCTYPE html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>My pages</title>
+  <title>HTML Pages</title>
+  <link rel="icon" href="/icon.png">
   <script>window.htmlPagesPortal = %(config)s;</script>
   <script src="%(static)s/vendor/haws.umd.js?v=%(version)s"></script>
   <script type="module" src="%(static)s/portal.js?v=%(version)s"></script>
@@ -65,6 +66,7 @@ class Portal:
         app.router.add_route("*", "/api/{path:.+}", self._api)
         app.router.add_static(STATIC_URL, Path(__file__).parent / "frontend")
         app.router.add_static("/static/mdi", hass_frontend.where() / "static" / "mdi")
+        app.router.add_get("/icon.png", self._icon)
         app.router.add_get("/", self._shell)
         app.router.add_get("/{slug:[a-z0-9][a-z0-9_-]*}{slash:/?}", self._shell)
 
@@ -104,6 +106,9 @@ class Portal:
             content_type="text/html",
             headers={"Cache-Control": "no-cache", "Referrer-Policy": "same-origin"},
         )
+
+    async def _icon(self, request: web.Request) -> web.FileResponse:
+        return web.FileResponse(Path(__file__).parent / "brand" / "icon.png")
 
     async def _page_file(self, request: web.Request) -> web.StreamResponse:
         info = request.match_info

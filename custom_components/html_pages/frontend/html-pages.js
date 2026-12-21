@@ -197,7 +197,7 @@ class HtmlPagesGrid extends HTMLElement {
         ha-icon { --mdc-icon-size: 40px; color: var(--primary-color); }
         p, footer { color: var(--secondary-text-color); }
         footer { margin-top: 24px; font-size: 12px; text-align: center; }
-      </style><div></div><p hidden>There are no pages yet. An administrator can add them under HTML Pages in Home Assistant.</p><footer>HTML Pages ${VERSION}</footer>`;
+      </style><div></div><p hidden>There are no pages yet. An administrator can add them in Home Assistant: HTML Pages, then Manage.</p><footer>HTML Pages ${VERSION}</footer>`;
     adoptProperties(this, "address", "pages");
   }
 
@@ -221,7 +221,7 @@ class HtmlPagesGrid extends HTMLElement {
 }
 define("html-pages-grid", HtmlPagesGrid);
 
-/** "My pages" in the sidebar. */
+/** "HTML Pages" in the sidebar: tiles for everyone, managing for administrators. */
 class HtmlPagesHomePanel extends HTMLElement {
   constructor() {
     super();
@@ -233,12 +233,20 @@ class HtmlPagesHomePanel extends HTMLElement {
                  background: var(--app-header-background-color, var(--primary-color));
                  color: var(--app-header-text-color, #fff); font-size: 20px; }
         button { background: none; border: 0; color: inherit; padding: 12px; cursor: pointer; line-height: 0; }
+        span { flex: 1; }
+        #manage { font: inherit; font-size: 14px; font-weight: 500; line-height: 1; border-radius: 8px;
+                  border: 1px solid currentColor; padding: 9px 14px; }
+        [hidden] { display: none !important; }
       </style>
-      <header>
+      <div id="home"><header>
         <button aria-label="Menu"><svg width="24" height="24" fill="currentColor"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg></button>
-        <span>My pages</span>
+        <span>HTML Pages</span>
+        <button id="manage" hidden>Manage</button>
       </header>
-      <html-pages-grid></html-pages-grid>`;
+      <html-pages-grid></html-pages-grid></div>`;
+    this._home = this.shadowRoot.querySelector("#home");
+    this._manage = this.shadowRoot.querySelector("#manage");
+    this._manage.addEventListener("click", () => this._openManager());
     this._grid = this.shadowRoot.querySelector("html-pages-grid");
     this._grid.address = (page) => `/page-${page.slug}`;
     this._grid.addEventListener("open-page", (ev) => {
@@ -254,6 +262,8 @@ class HtmlPagesHomePanel extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
+    this._manage.hidden = !hass.user.is_admin;
+    if (this._manager) this._manager.hass = hass;
     if (first && this.isConnected) this._load();
   }
 
@@ -263,6 +273,26 @@ class HtmlPagesHomePanel extends HTMLElement {
 
   async _load() {
     this._grid.pages = await this._hass.callWS({ type: "html_pages/list" }).catch(() => []);
+  }
+
+  async _openManager() {
+    this._manage.disabled = true;
+    try {
+      await import(`./manager.js?v=${VERSION}`);
+    } finally {
+      this._manage.disabled = false;
+    }
+    if (this._manager) return;
+    this._manager = document.createElement("html-pages-manager");
+    this._manager.addEventListener("close-manager", () => {
+      this._manager.remove();
+      this._manager = undefined;
+      this._home.hidden = false;
+      this._load();
+    });
+    this._manager.hass = this._hass;
+    this._home.hidden = true;
+    this.shadowRoot.append(this._manager);
   }
 }
 define("html-pages-home-panel", HtmlPagesHomePanel);

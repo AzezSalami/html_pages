@@ -87,7 +87,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 document.body.innerHTML = `
   <div id="problem" role="alert" hidden><p></p><button class="button"></button></div>
   <div id="home" hidden>
-    <header><h1>My pages</h1><button id="logout" class="button">Log out</button></header>
+    <header><h1>HTML Pages</h1><button id="logout" class="button">Log out</button></header>
     <html-pages-grid></html-pages-grid>
   </div>
   <div id="viewer" hidden>
@@ -229,7 +229,7 @@ const show = async () => {
   $("home").hidden = !home;
   $("viewer").hidden = home;
   const page = pages.find((p) => p.slug === inHass);
-  document.title = home ? "My pages" : page ? page.title : "Page not found";
+  document.title = home ? "HTML Pages" : page ? page.title : "Page not found";
   if (frame && (home || frame.dataset.slug !== inHass)) {
     // A new frame per page: nothing of the previous page keeps running.
     frame.remove();
@@ -300,7 +300,7 @@ window.addEventListener("location-changed", () => {
   const path = location.pathname + location.search + location.hash;
   const slug = location.pathname.replace(/^\/(page-)?|\/$/g, "");
   if (!slug || pages.some((p) => p.slug === slug)) show();
-  else location.replace(slug === "my-pages" ? "/" : HASS_URL + path);
+  else location.replace(slug === "html-pages" ? "/" : HASS_URL + path);
 });
 
 // HA.moreInfo(): a simple version of Home Assistant's dialog.

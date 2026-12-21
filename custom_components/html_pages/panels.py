@@ -7,20 +7,12 @@ import logging
 from homeassistant.components import frontend, panel_custom
 from homeassistant.core import HomeAssistant, callback
 
-from .const import (
-    DOMAIN,
-    HOME_PANEL,
-    MANAGER_PANEL,
-    PAGE_PANEL_PREFIX,
-    STATIC_URL,
-    VERSION,
-)
+from .const import DOMAIN, HOME_PANEL, PAGE_PANEL_PREFIX, STATIC_URL, VERSION
 from .pages import PageManager
 
 _LOGGER = logging.getLogger(__name__)
 
 PAGES_JS = f"{STATIC_URL}/html-pages.js?v={VERSION}"
-MANAGER_JS = f"{STATIC_URL}/manager.js?v={VERSION}"
 
 # url path -> settings the panel was registered with
 DATA_PANELS = f"{DOMAIN}_panels"
@@ -29,24 +21,16 @@ DATA_PANELS = f"{DOMAIN}_panels"
 async def async_sync_panels(hass: HomeAssistant, manager: PageManager) -> None:
     """Make the registered panels match the current pages."""
     wanted = {
-        MANAGER_PANEL: {
-            "webcomponent_name": "html-pages-manager",
-            "module_url": MANAGER_JS,
-            "sidebar_title": "HTML Pages",
-            "sidebar_icon": "mdi:language-html5",
-            "require_admin": True,
-            "config": {},
-        }
-    }
-    if manager.home_panel:
-        wanted[HOME_PANEL] = {
+        # Everyone sees the tiles; administrators can also manage pages there.
+        HOME_PANEL: {
             "webcomponent_name": "html-pages-home-panel",
             "module_url": PAGES_JS,
-            "sidebar_title": "My pages",
-            "sidebar_icon": "mdi:view-grid",
+            "sidebar_title": "HTML Pages",
+            "sidebar_icon": "mdi:language-html5",
             "require_admin": False,
             "config": {},
         }
+    }
     for page in manager.pages.values():
         wanted[PAGE_PANEL_PREFIX + page.slug] = {
             "webcomponent_name": "html-page-panel",

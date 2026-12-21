@@ -14,7 +14,7 @@ from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.typing import ConfigType
 
 from . import websocket
-from .const import CONF_HOME_PANEL, CONF_PORT_ENABLED, DOMAIN, STATIC_URL
+from .const import CONF_PORT_ENABLED, DOMAIN, STATIC_URL
 from .http import FileView, PageView
 from .pages import PageManager
 from .panels import PAGES_JS, async_remove_panels, async_sync_panels
@@ -39,7 +39,6 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Load pages and show them."""
     manager = PageManager(hass)
-    manager.home_panel = entry.options.get(CONF_HOME_PANEL, True)
     await manager.async_load()
     hass.data[DOMAIN] = manager
     await async_sync_panels(hass, manager)

@@ -17,7 +17,7 @@ from homeassistant.const import CONF_PORT
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 
-from .const import CONF_HOME_PANEL, CONF_PORT_ENABLED, DEFAULT_PORT, DOMAIN
+from .const import CONF_PORT_ENABLED, DEFAULT_PORT, DOMAIN
 
 
 class HtmlPagesConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -73,9 +73,6 @@ class HtmlPagesOptionsFlow(OptionsFlow):
                     vol.Required(
                         CONF_PORT, default=values.get(CONF_PORT, DEFAULT_PORT)
                     ): vol.All(cv.port, vol.Range(min=1024)),
-                    vol.Required(
-                        CONF_HOME_PANEL, default=values.get(CONF_HOME_PANEL, True)
-                    ): bool,
                 }
             ),
             errors=errors,

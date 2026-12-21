@@ -129,12 +129,10 @@ class HtmlPagesManager extends HTMLElement {
 
   _layout(title, back, actions, main) {
     this._preview = undefined;
-    const menu = () => this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true }));
     this._root.replaceChildren(
       h("style", {}, STYLE),
       h("header", {},
-        h("button", { onclick: back || menu, title: back ? "Back" : "Menu", ariaLabel: back ? "Back" : "Menu" },
-          h("ha-icon", { icon: back ? "mdi:arrow-left" : "mdi:menu" })),
+        h("button", { onclick: back, title: "Back", ariaLabel: "Back" }, h("ha-icon", { icon: "mdi:arrow-left" })),
         h("h1", {}, title), actions),
       main
     );
@@ -188,7 +186,7 @@ class HtmlPagesManager extends HTMLElement {
 
     const portal = await this._ws("portal").catch(() => null);
     const homeUrl = portal && `${portal.ssl ? "https" : "http"}://${location.hostname}:${portal.port}/`;
-    this._layout("HTML Pages", null, null, h("main", {}, drop,
+    this._layout("Manage pages", () => this.dispatchEvent(new CustomEvent("close-manager")), null, h("main", {}, drop,
       homeUrl && h("p", {}, "Home page: ", h("a", { href: homeUrl, target: "_blank", rel: "noopener" }, homeUrl)),
       pages.map((page) => h("div", { className: "card row" },
         h("ha-icon", { icon: page.icon }),

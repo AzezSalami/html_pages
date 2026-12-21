@@ -81,8 +81,6 @@ class PageManager:
         self.hass = hass
         self.root = Path(hass.config.path(PAGES_DIR))
         self.pages: dict[str, Page] = {}
-        # Whether the sidebar gets an entry for the home page.
-        self.home_panel = True
         # The separate web server, if it runs.
         self.portal: Portal | None = None
         self._store: Store[dict[str, Any]] = Store(hass, 1, DOMAIN)
