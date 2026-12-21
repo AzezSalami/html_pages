@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HTML Pages",
+        "description": "Adds an \"HTML Pages\" entry to the sidebar where you can upload, edit and organise your own HTML/JS pages.\n\nPages run with the permissions of whoever opens them, so only add code you trust."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "HTML Pages is already set up."
+    }
+  }
+}
