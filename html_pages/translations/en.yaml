@@ -1,0 +1,2 @@
+network:
+  8125/tcp: Home page without login (choose any free port)

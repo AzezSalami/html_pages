@@ -1,5 +1,5 @@
-/* HTML Pages: the administrator screen for adding and editing pages. */
-const { adoptProperties, VERSION } = await import(`./html-pages.js${new URL(import.meta.url).search}`);
+/* HTML Pages: the home page and, inside Home Assistant, the manage screen. */
+const ROOT = new URL("../../", import.meta.url).href;
 
 const TEXT_FILE = /\.(html?|m?js|css|json|txt|md|svg|xml|csv|ya?ml|webmanifest|map|ts)$/i;
 const slugify = (text) =>
@@ -19,95 +19,42 @@ const h = (tag, props = {}, ...children) => {
   return el;
 };
 
-const STYLE = `
-  :host { display: block; height: calc(100dvh - var(--safe-area-inset-top, 0px) - var(--safe-area-inset-bottom, 0px)); overflow: auto; background: var(--primary-background-color);
-          color: var(--primary-text-color); font-size: 14px; }
-  * { box-sizing: border-box; }
-  header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 56px;
-           padding: 0 12px; background: var(--app-header-background-color, var(--primary-color));
-           color: var(--app-header-text-color, #fff); }
-  header h1 { flex: 1; margin: 0; font-size: 20px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  header button { background: none; border: 0; color: inherit; }
-  main { max-width: 900px; margin: 0 auto; padding: 16px; }
-  main.wide { max-width: none; }
-  .card { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 12px;
-          padding: 16px; margin-bottom: 12px; }
-  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .grow { flex: 1; min-width: 160px; }
-  .name { font-size: 16px; font-weight: 500; }
-  a { color: var(--primary-color); }
-  .version { font-size: 12px; text-align: center; margin-top: 24px; }
-  .muted { color: var(--secondary-text-color); }
-  .drop { border: 2px dashed var(--divider-color); text-align: center; padding: 24px; }
-  .drop.over { border-color: var(--primary-color); }
-  .drop .row { justify-content: center; margin-top: 12px; }
-  button, .button { font: inherit; font-weight: 500; padding: 8px 14px; border-radius: 8px; cursor: pointer;
-           border: 1px solid var(--divider-color); background: transparent; color: var(--primary-text-color); }
-  button.primary { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
-  button.danger { color: var(--error-color); }
-  button:disabled { opacity: .5; cursor: default; }
-  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
-  label.field { display: block; margin-bottom: 12px; }
-  label.field span { display: block; margin-bottom: 4px; color: var(--secondary-text-color); }
-  label.check { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
-  input[type=text], select, textarea { font: inherit; width: 100%; padding: 8px 10px; border-radius: 8px;
-      border: 1px solid var(--divider-color); background: var(--primary-background-color); color: inherit; }
-  dialog { width: min(440px, 92vw); border: 0; border-radius: 16px; padding: 20px; background: var(--card-background-color); color: var(--primary-text-color); }
-  dialog::backdrop { background: rgba(0,0,0,.5); }
-  dialog h2 { margin: 0 0 16px; font-size: 18px; font-weight: 500; }
-  dialog .row { justify-content: flex-end; }
-  .error { color: var(--error-color); min-height: 1.2em; margin: 0 0 8px; }
-  .editor { display: grid; grid-template-columns: 220px 1fr 1fr; gap: 12px; height: calc(100vh - 88px); }
-  .editor > div { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--card-background-color);
-      border: 1px solid var(--divider-color); border-radius: 12px; overflow: hidden; }
-  .bar { display: flex; align-items: center; gap: 6px; padding: 8px; border-bottom: 1px solid var(--divider-color); min-height: 52px; }
-  .bar b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-  .bar button { padding: 6px 10px; }
-  .files { flex: 1; overflow: auto; }
-  .file { display: flex; align-items: center; }
-  .file button { border: 0; border-radius: 0; text-align: left; font-weight: 400; }
-  .file button:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .file.active { background: var(--secondary-background-color); }
-  textarea.code { flex: 1; border: 0; border-radius: 0; resize: none; font: 13px/1.5 ui-monospace, Consolas, monospace; tab-size: 2; white-space: pre; }
-  html-page-frame { flex: 1; }
-  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 12px 18px; border-radius: 8px;
-           background: #323232; color: #fff; z-index: 5; max-width: 90vw; }
-  @media (max-width: 1000px) {
-    .editor { grid-template-columns: 1fr; height: auto; }
-    .editor > div { height: 60vh; }
-    .editor > div:first-child { height: 220px; }
-  }`;
+const icon = (name, props = {}) => {
+  const el = h("span", { className: "icon", ...props });
+  el.style.setProperty("--icon", `url("${ROOT}_app/icon/${name.replace("mdi:", "")}.svg")`);
+  return el;
+};
 
-class HtmlPagesManager extends HTMLElement {
+class App {
   constructor() {
-    super();
-    this._root = this.attachShadow({ mode: "open" });
-    this._beforeUnload = (ev) => { if (this._dirty) ev.preventDefault(); };
-    adoptProperties(this, "hass");
+    this._root = document.body;
+    window.addEventListener("beforeunload", (ev) => { if (this._dirty) ev.preventDefault(); });
   }
 
-  set hass(hass) {
-    const first = !this._hass;
-    this._hass = hass;
-    if (this._preview) this._preview.hass = hass;
-    if (first) this._showList();
+  async start() {
+    await this._showHome();
   }
-
-  connectedCallback() { window.addEventListener("beforeunload", this._beforeUnload); }
-  disconnectedCallback() { window.removeEventListener("beforeunload", this._beforeUnload); }
 
   // ---- helpers ----
 
-  _ws(type, data = {}) { return this._hass.callWS({ type: `html_pages/${type}`, ...data }); }
-
-  async _file(method, slug, path, body) {
-    const url = `/api/html_pages/file/${slug}/${path.split("/").map(encodeURIComponent).join("/")}`;
-    const response = await this._hass.fetchWithAuth(url, { method, body });
+  async _request(path, init) {
+    const response = await fetch(`${ROOT}_app/${path}`, init);
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
       throw new Error(error.message || `Request failed (${response.status})`);
     }
     return response;
+  }
+
+  async _call(action, data) {
+    const init = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) };
+    return (await this._request(`manage/${action}`, init)).json();
+  }
+
+  async _info() { return (await this._request("pages")).json(); }
+
+  _file(method, slug, path, body) {
+    return this._request(`file/${slug}/${path.split("/").map(encodeURIComponent).join("/")}`, { method, body });
   }
 
   _toast(text) {
@@ -128,12 +75,11 @@ class HtmlPagesManager extends HTMLElement {
   }
 
   _layout(title, back, actions, main) {
-    this._preview = undefined;
+    const wide = main.classList.contains("wide") ? "wide" : "";
     this._root.replaceChildren(
-      h("style", {}, STYLE),
-      h("header", {},
-        h("button", { onclick: back, title: "Back", ariaLabel: "Back" }, h("ha-icon", { icon: "mdi:arrow-left" })),
-        h("h1", {}, title), actions),
+      h("header", { className: wide },
+        back && h("button", { className: "back", onclick: back, title: "Back", ariaLabel: "Back" }, icon("arrow-left")),
+        h("h1", {}, title), actions || ""),
       main
     );
   }
@@ -161,10 +107,25 @@ class HtmlPagesManager extends HTMLElement {
     dialog.showModal();
   }
 
+  // ---- home page ----
+
+  async _showHome() {
+    const info = await this._try(() => this._info());
+    if (!info) return;
+    this._layout("HTML Pages", null, info.manage && h("button", { onclick: () => this._showList() }, "Manage"), h("main", {},
+      h("div", { className: "tiles" }, info.pages.map((page) =>
+        h("a", { className: "tile", href: `${ROOT}${page.slug}/` }, icon(page.icon), page.title))),
+      !info.pages.length && h("p", { className: "muted" }, info.manage
+        ? "There are no pages yet. Choose Manage to add one."
+        : "There are no pages to show. Add pages in Home Assistant: HTML Pages, then Manage."),
+      h("footer", {}, `HTML Pages ${info.version}`)));
+  }
+
   // ---- page list ----
 
   async _showList() {
-    const pages = (await this._try(() => this._ws("list", { scan: true }))) || [];
+    const [info, { port }] = (await this._try(async () => [await this._info(), await (await this._request("port")).json()])) || [{ pages: [] }, {}];
+    const { pages } = info;
     const picker = (props) => h("input", { type: "file", multiple: true, hidden: true, ...props,
       onchange: (ev) => { const files = [...ev.target.files]; ev.target.value = ""; this._newFromFiles(files.map((file) => ({ file, path: file.webkitRelativePath || file.name }))); } });
     const files = picker({});
@@ -184,27 +145,23 @@ class HtmlPagesManager extends HTMLElement {
       h("button", { onclick: () => folder.click() }, "Choose folder"),
       h("button", { className: "primary", onclick: () => this._newEmpty() }, "Start from a template")), files, folder);
 
-    const portal = await this._ws("portal").catch(() => null);
-    const homeUrl = portal && `${portal.ssl ? "https" : "http"}://${location.hostname}:${portal.port}/`;
-    this._layout("Manage pages", () => this.dispatchEvent(new CustomEvent("close-manager")), null, h("main", {}, drop,
-      homeUrl && h("p", {}, "Home page: ", h("a", { href: homeUrl, target: "_blank", rel: "noopener" }, homeUrl)),
+    const homeUrl = port && `http://${location.hostname}:${port}/`;
+    this._layout("Manage pages", () => this._showHome(), null, h("main", {}, drop,
+      homeUrl && h("p", {}, "Home page without login: ", h("a", { href: homeUrl, target: "_blank", rel: "noopener" }, homeUrl)),
       pages.map((page) => h("div", { className: "card row" },
-        h("ha-icon", { icon: page.icon }),
+        icon(page.icon),
         h("div", { className: "grow" },
           h("div", { className: "name" }, page.title),
-          h("div", { className: "muted" }, `/page-${page.slug}`, page.sidebar ? " · in sidebar" : "", page.admin_only ? " · admins only" : "")),
-        h("button", { onclick: () => this._navigate(`/page-${page.slug}`) }, "Open"),
+          h("div", { className: "muted" }, `/${page.slug}/`, page.public ? "" : " · only inside Home Assistant")),
+        h("button", { onclick: () => this._navigate(page) }, "Open"),
         h("button", { onclick: () => this._showEditor(page) }, "Edit"),
         h("button", { onclick: () => this._settings(page) }, "Settings"),
         h("button", { className: "danger", onclick: () => this._deletePage(page) }, "Delete"))),
       !pages.length && h("p", { className: "muted" }, "No pages yet."),
-      h("p", { className: "muted version" }, `Version ${VERSION}`)));
+      h("footer", {}, `HTML Pages ${info.version || ""}`)));
   }
 
-  _navigate(path) {
-    history.pushState(null, "", path);
-    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
-  }
+  _navigate(page) { location.href = `${ROOT}${page.slug}/`; }
 
   /** Read dropped files, including the contents of folders. */
   async _dropped(transfer) {
@@ -236,13 +193,13 @@ class HtmlPagesManager extends HTMLElement {
     name.addEventListener("input", () => { if (!edited) slug.value = slugify(name.value); });
     return { name, slug, body: [
       h("label", { className: "field" }, h("span", {}, "Title"), name),
-      h("label", { className: "field" }, h("span", {}, "Address (a-z, 0-9, - and _), opens at /page-…"), slug)] };
+      h("label", { className: "field" }, h("span", {}, "Address (a-z, 0-9, - and _), for example: clock"), slug)] };
   }
 
   _newEmpty() {
     const form = this._pageForm("");
     this._dialog("New page", form.body, "Create", async () => {
-      const page = await this._ws("create", { slug: form.slug.value, title: form.name.value });
+      const page = await this._call("create", { slug: form.slug.value, title: form.name.value });
       this._showEditor(page);
     });
   }
@@ -262,7 +219,7 @@ class HtmlPagesManager extends HTMLElement {
     this._dialog(`Add page (${items.length} file${items.length > 1 ? "s" : ""})`, form.body, "Upload", async () => {
       // If an upload fails, trying again continues with the page already made.
       if (!created) {
-        created = await this._ws("create", { slug: form.slug.value, title: form.name.value, starter: false });
+        created = await this._call("create", { slug: form.slug.value, title: form.name.value, starter: false });
         form.slug.disabled = form.name.disabled = true;
       }
       for (const { file, path } of items) await this._file("PUT", created.slug, path, file);
@@ -272,32 +229,29 @@ class HtmlPagesManager extends HTMLElement {
   }
 
   async _settings(page) {
-    const files = await this._try(() => this._ws("files", { slug: page.slug }));
+    const files = await this._try(() => this._call("files", { slug: page.slug }));
     if (!files) return;
     const html = files.map((f) => f.path).filter((p) => /\.html?$/i.test(p));
     const title = h("input", { type: "text", required: true, maxLength: 100, value: page.title });
-    const icon = h("input", { type: "text", required: true, value: page.icon });
-    const preview = h("ha-icon", { icon: page.icon });
-    icon.addEventListener("input", () => { if (/^[a-z0-9_-]+:[a-z0-9_-]+$/.test(icon.value)) preview.icon = icon.value; });
-    const sidebar = h("input", { type: "checkbox", checked: page.sidebar });
-    const admin = h("input", { type: "checkbox", checked: page.admin_only });
+    const iconName = h("input", { type: "text", required: true, value: page.icon });
+    const preview = h("span", {}, icon(page.icon));
+    iconName.addEventListener("input", () => { if (/^mdi:[a-z0-9-]+$/.test(iconName.value)) preview.replaceChildren(icon(iconName.value)); });
+    const open = h("input", { type: "checkbox", checked: page.public });
     const entry = h("select", {}, html.map((p) => h("option", { value: p, selected: p === page.entry }, p)));
     this._dialog(`Settings for ${page.title}`, [
       h("label", { className: "field" }, h("span", {}, "Title"), title),
-      h("label", { className: "field" }, h("span", {}, "Icon ", preview), icon),
+      h("label", { className: "field" }, h("span", {}, "Icon, from pictogrammers.com/library/mdi ", preview), iconName),
       html.length > 1 && h("label", { className: "field" }, h("span", {}, "Start file"), entry),
-      h("label", { className: "check" }, sidebar, "Show in sidebar"),
-      h("label", { className: "check" }, admin, "Only administrators may open it"),
+      h("label", { className: "check" }, open, "Anyone on the network may open it, without login"),
     ], "Save", async () => {
-      await this._ws("update", { slug: page.slug, title: title.value, icon: icon.value.trim(), sidebar: sidebar.checked,
-        admin_only: admin.checked, ...(html.length > 1 ? { entry: entry.value } : {}) });
+      await this._call("update", { slug: page.slug, title: title.value, icon: iconName.value.trim(), public: open.checked, ...(html.length > 1 ? { entry: entry.value } : {}) });
       this._showList();
     });
   }
 
   _deletePage(page) {
     this._dialog(`Delete ${page.title}?`, h("p", {}, "The page and all its files are deleted permanently."), "Delete", async () => {
-      await this._ws("delete", { slug: page.slug });
+      await this._call("delete", { slug: page.slug });
       this._showList();
     }, true);
   }
@@ -316,7 +270,7 @@ class HtmlPagesManager extends HTMLElement {
     let loaded = false;
     const list = h("div", { className: "files" });
     const name = h("b", {}, "");
-    const code = h("textarea", { className: "code", spellcheck: false, disabled: true, ariaLabel: "File content" });
+    const code = h("textarea", { spellcheck: false, disabled: true, ariaLabel: "File content" });
     const save = h("button", { className: "primary", disabled: true }, "Save");
     const setDirty = (dirty) => {
       this._dirty = dirty;
@@ -325,7 +279,7 @@ class HtmlPagesManager extends HTMLElement {
     };
 
     const showFiles = async () => {
-      const files = (await this._try(() => this._ws("files", { slug: page.slug }))) || [];
+      const files = (await this._try(() => this._call("files", { slug: page.slug }))) || [];
       list.replaceChildren(...files.map(({ path, size }) => h("div", { className: `file${path === current ? " active" : ""}` },
         h("button", { title: `${path} (${formatSize(size)})`, onclick: () => open(path) }, path),
         h("button", { className: "danger", title: `Delete ${path}`, ariaLabel: `Delete ${path}`, onclick: () =>
@@ -333,7 +287,7 @@ class HtmlPagesManager extends HTMLElement {
             await this._file("DELETE", page.slug, path);
             if (path === current) { current = undefined; loaded = false; code.value = ""; code.disabled = true; setDirty(false); }
             await showFiles();
-            preview.refresh(true);
+            reload();
           }, true) }, "×"))));
       return files;
     };
@@ -363,14 +317,12 @@ class HtmlPagesManager extends HTMLElement {
       await this._file("PUT", page.slug, current, text);
       // Keep the marker if typing continued during the upload.
       setDirty(code.value !== text);
-      preview.refresh(true);
+      reload();
     });
 
     save.addEventListener("click", doSave);
     code.addEventListener("input", () => setDirty(true));
     code.addEventListener("keydown", (ev) => {
-      // Home Assistant has single-key shortcuts; keep typing to ourselves.
-      ev.stopPropagation();
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "s") { ev.preventDefault(); doSave(); }
       else if (ev.key === "Tab" && !ev.shiftKey && !ev.ctrlKey && !ev.altKey) {
         ev.preventDefault();
@@ -386,13 +338,13 @@ class HtmlPagesManager extends HTMLElement {
       for (const file of files) await this._file("PUT", page.slug, file.name, file);
       await showFiles();
       if (files.some((f) => f.name === current)) await open(current);
-      preview.refresh(true);
+      reload();
     }) });
 
     const newFile = () => {
       const path = h("input", { type: "text", required: true, placeholder: "script.js or css/style.css" });
       this._dialog("New file", h("label", { className: "field" }, h("span", {}, "File name"), path), "Create", async () => {
-        const files = await this._ws("files", { slug: page.slug });
+        const files = await this._call("files", { slug: page.slug });
         if (files.some((f) => f.path === path.value)) throw new Error("This file already exists.");
         await this._file("PUT", page.slug, path.value, "");
         await showFiles();
@@ -400,20 +352,19 @@ class HtmlPagesManager extends HTMLElement {
       });
     };
 
-    const preview = h("html-page-frame", { page: page.slug });
+    const preview = h("iframe", { name: "html-pages-preview", title: "Preview", src: `${ROOT}${page.slug}/` });
+    const reload = () => preview.contentWindow.location.replace(`${ROOT}${page.slug}/`);
     this._layout(page.title, () => this._leaveOk() && this._showList(),
-      h("button", { onclick: () => this._leaveOk() && this._navigate(`/page-${page.slug}`) }, "Open page"),
+      h("button", { onclick: () => this._leaveOk() && this._navigate(page) }, "Open page"),
       h("main", { className: "wide" }, h("div", { className: "editor" },
         h("div", {}, h("div", { className: "bar" }, h("button", { onclick: newFile }, "New file"),
           h("button", { onclick: () => upload.click() }, "Upload"), upload), list),
         h("div", {}, h("div", { className: "bar" }, name, save), code),
         h("div", {}, h("div", { className: "bar" }, h("b", {}, "Preview"),
-          h("button", { onclick: () => preview.refresh(true) }, "Reload")), preview))));
-    this._preview = preview;
-    preview.hass = this._hass;
+          h("button", { onclick: () => reload() }, "Reload")), preview))));
 
     const files = await showFiles();
     if (files.some((f) => f.path === page.entry)) open(page.entry);
   }
 }
-if (!customElements.get("html-pages-manager")) customElements.define("html-pages-manager", HtmlPagesManager);
+new App().start();

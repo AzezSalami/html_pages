@@ -1,0 +1,2 @@
+# Files that run inside a Linux container.
+html_pages/** text=auto eol=lf
