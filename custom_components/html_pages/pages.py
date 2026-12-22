@@ -61,7 +61,7 @@ class Page:
     slug: str
     title: str
     icon: str = DEFAULT_ICON
-    sidebar: bool = True
+    sidebar: bool = False
     admin_only: bool = False
     entry: str = "index.html"
     token: str = field(default_factory=lambda: secrets.token_urlsafe(24))
@@ -91,6 +91,11 @@ class PageManager:
         """Load metadata and pick up folders."""
         data = await self._store.async_load() or {}
         self.pages = {p["slug"]: Page(**p) for p in data.get("pages", [])}
+        if not data.get("sidebar_opt_in"):
+            # Up to 1.0.1 every page was put in the sidebar without asking.
+            for page in self.pages.values():
+                page.sidebar = False
+            await self.async_save()
         await self.async_scan()
 
     async def async_scan(self) -> None:
@@ -120,7 +125,10 @@ class PageManager:
     async def async_save(self) -> None:
         """Persist metadata."""
         await self._store.async_save(
-            {"pages": [p.stored() for p in self.pages.values()]}
+            {
+                "sidebar_opt_in": True,
+                "pages": [p.stored() for p in self.pages.values()],
+            }
         )
 
     async def async_remove_store(self) -> None:

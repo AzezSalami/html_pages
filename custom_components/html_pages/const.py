@@ -2,7 +2,7 @@
 
 DOMAIN = "html_pages"
 # Keep equal to the version in manifest.json.
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 
 # Folder inside the Home Assistant config directory; one sub-folder per page.
 PAGES_DIR = "html_pages"

@@ -192,7 +192,7 @@ class HtmlPagesManager extends HTMLElement {
         h("ha-icon", { icon: page.icon }),
         h("div", { className: "grow" },
           h("div", { className: "name" }, page.title),
-          h("div", { className: "muted" }, `/page-${page.slug}`, page.sidebar ? "" : " · not in sidebar", page.admin_only ? " · admins only" : "")),
+          h("div", { className: "muted" }, `/page-${page.slug}`, page.sidebar ? " · in sidebar" : "", page.admin_only ? " · admins only" : "")),
         h("button", { onclick: () => this._navigate(`/page-${page.slug}`) }, "Open"),
         h("button", { onclick: () => this._showEditor(page) }, "Edit"),
         h("button", { onclick: () => this._settings(page) }, "Settings"),

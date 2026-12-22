@@ -21,8 +21,9 @@ them on dashboards, and let them read and control your entities.
 ## Add a page
 
 Open **HTML Pages** in the sidebar, choose **Manage** (administrators only) and drop an HTML file
-or a folder there, or choose **Start from a template**. Each page gets its own
-sidebar entry and the address `/page-<name>`. **Edit** opens a code editor with
+or a folder there, or choose **Start from a template**. Each page gets
+the address `/page-<name>` and a tile under **HTML Pages**. To also give a page its
+own sidebar entry, turn on **Show in sidebar** in its settings. **Edit** opens a code editor with
 a preview; Ctrl+S saves. **Settings** changes the title, icon, start file,
 sidebar visibility and whether only administrators may open it.
 
