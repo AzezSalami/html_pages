@@ -124,7 +124,7 @@ class App {
   // ---- page list ----
 
   async _showList() {
-    const [info, { port }] = (await this._try(async () => [await this._info(), await (await this._request("port")).json()])) || [{ pages: [] }, {}];
+    const info = (await this._try(() => this._info())) || { pages: [] };
     const { pages } = info;
     const picker = (props) => h("input", { type: "file", multiple: true, hidden: true, ...props,
       onchange: (ev) => { const files = [...ev.target.files]; ev.target.value = ""; this._newFromFiles(files.map((file) => ({ file, path: file.webkitRelativePath || file.name }))); } });
@@ -145,9 +145,7 @@ class App {
       h("button", { onclick: () => folder.click() }, "Choose folder"),
       h("button", { className: "primary", onclick: () => this._newEmpty() }, "Start from a template")), files, folder);
 
-    const homeUrl = port && `http://${location.hostname}:${port}/`;
     this._layout("Manage pages", () => this._showHome(), null, h("main", {}, drop,
-      homeUrl && h("p", {}, "Home page without login: ", h("a", { href: homeUrl, target: "_blank", rel: "noopener" }, homeUrl)),
       pages.map((page) => h("div", { className: "card row" },
         icon(page.icon),
         h("div", { className: "grow" },

@@ -24,12 +24,11 @@ import signal
 from typing import Any
 from urllib.parse import quote
 
-import aiohttp
 from aiohttp import web
 
 from store import HTML_SUFFIXES, Page, PageError, Store
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 PUBLIC_PORT = 8125
 INGRESS_PORT = 8099
 MAX_FILE_SIZE = 32 * 1024 * 1024
@@ -202,25 +201,6 @@ async def delete_file(request: web.Request) -> web.Response:
     return web.json_response({})
 
 
-async def public_port(request: web.Request) -> web.Response:
-    """Return the port that the user chose for the public server."""
-    port = None
-    if token := os.environ.get("SUPERVISOR_TOKEN"):
-        try:
-            async with (
-                aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=5)) as session,
-                session.get(
-                    "http://supervisor/addons/self/info",
-                    headers={"Authorization": f"Bearer {token}"},
-                ) as response,
-            ):
-                info = (await response.json())["data"]
-                port = (info.get("network") or {}).get(f"{PUBLIC_PORT}/tcp")
-        except (aiohttp.ClientError, TimeoutError, ValueError, KeyError) as err:
-            _LOGGER.warning("Could not read the port from the Supervisor: %s", err)
-    return web.json_response({"port": port})
-
-
 # ---- Set-up ----
 
 
@@ -262,7 +242,6 @@ def make_app(store: Store, lock: asyncio.Lock, icons: dict, managing: bool) -> w
     router.add_get("/_app/icon/{name}.svg", icon)
     router.add_static("/_app/static", APP / "static")
     if managing:
-        router.add_get("/_app/port", public_port)
         router.add_post("/_app/manage/{action:create|update|delete|files}", manage)
         router.add_get("/_app/file/{slug}/{path:.+}", read_file)
         router.add_put("/_app/file/{slug}/{path:.+}", write_file)
