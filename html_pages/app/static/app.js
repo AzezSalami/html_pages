@@ -155,6 +155,7 @@ class App {
         h("button", { onclick: () => this._showEditor(page) }, "Edit"),
         h("button", { onclick: () => this._settings(page) }, "Settings"),
         h("button", { className: "danger", onclick: () => this._deletePage(page) }, "Delete"))),
+      info.ignored?.length && h("p", { className: "muted" }, `Not shown: ${info.ignored.join(", ")}. Each page needs its own folder, with a name made of a-z, 0-9, - and _.`),
       !pages.length && h("p", { className: "muted" }, "No pages yet."),
       h("footer", {}, `HTML Pages ${info.version || ""}`)));
   }

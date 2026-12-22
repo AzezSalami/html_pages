@@ -1,5 +1,5 @@
 name: HTML Pages
-version: "1.0.1"
+version: "1.0.2"
 slug: html_pages
 description: Your own HTML/JS pages, with a home page on its own port. No login needed.
 url: https://github.com/AzezSalami/html_pages
@@ -21,8 +21,19 @@ ports:
   8125/tcp: 8125
 webui: http://[HOST]:[PORT:8125]/
 watchdog: http://[HOST]:[PORT:8125]/_app/health
-# Only read, to take over pages from the HTML Pages integration.
+options:
+  pages_folder: /share/html_pages
+schema:
+  pages_folder: match(^/(share|media)(/[A-Za-z0-9_-][A-Za-z0-9 ._-]*)+$)
 map:
+  # Where the pages can be stored.
+  - type: share
+    read_only: false
+    path: /share
+  - type: media
+    read_only: false
+    path: /media
+  # Only read, to take over pages from the HTML Pages integration.
   - type: homeassistant_config
     read_only: true
     path: /homeassistant

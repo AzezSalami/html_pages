@@ -40,6 +40,29 @@ port for the app.
 
 Use relative links between the files of a page (`app.js`, not `/app.js`).
 
+## Where your pages are stored
+
+By default in `/share/html_pages`. With the Samba app, open the `share` folder of your
+Home Assistant from your computer to see it. There is one folder per page, and the
+folder name is the address of the page.
+
+To use another folder, change **Pages folder** in the app's **Configuration** tab. It
+must be inside `/share` or `/media`. The app restarts and copies your pages to the new
+folder. The old folder is not deleted, and pages that already exist in the new folder
+are not replaced.
+
+You can also change the files directly:
+
+- Edits are visible after you reload the page.
+- A new folder with an HTML file becomes a page once you open or reload the home page.
+  Use only a-z, 0-9, `-` and `_` in its name.
+- **New and renamed folders can be opened without login**, until you change that under
+  **Manage**.
+- Leave `pages.json` alone. It holds the titles, icons and privacy settings.
+
+Uninstalling the app does not delete your pages. They are not part of the app's own
+backup, so include the **Share** folder (or **Media**) in your Home Assistant backups.
+
 ## Home Assistant in your pages
 
 On the port without login, pages cannot read or control Home Assistant. Otherwise
@@ -72,7 +95,8 @@ Theme colours such as `var(--primary-color)` work everywhere.
 - The app can read your configuration folder, which it only uses to copy the pages of
   the integration on its first start.
 
-Pages are part of the app's backup. Uninstalling the app deletes them.
+Other apps that can use the `share` or `media` folder can read and change your pages,
+including the ones that are hidden from the port.
 
 ## Credits
 

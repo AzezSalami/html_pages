@@ -26,9 +26,10 @@ from urllib.parse import quote
 
 from aiohttp import web
 
+from location import LocationError, open_store
 from store import HTML_SUFFIXES, Page, PageError, Store
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 PUBLIC_PORT = 8125
 INGRESS_PORT = 8099
 MAX_FILE_SIZE = 32 * 1024 * 1024
@@ -78,12 +79,16 @@ async def home(request: web.Request) -> web.Response:
 
 async def list_pages(request: web.Request) -> web.Response:
     """List pages, for the home page and the page switcher."""
-    pages = [asdict(p) for p in visible(request)]
-    if not request.app[MANAGE]:
+    store = request.app[STORE]
+    async with request.app[LOCK]:
+        await asyncio.to_thread(store.scan)
+        pages = [asdict(p) for p in visible(request)]
+    info: dict[str, Any] = {"version": VERSION, "manage": request.app[MANAGE]}
+    if request.app[MANAGE]:
+        info["ignored"] = store.ignored
+    else:
         pages = [{k: p[k] for k in ("slug", "title", "icon")} for p in pages]
-    return web.json_response(
-        {"version": VERSION, "manage": request.app[MANAGE], "pages": pages}
-    )
+    return web.json_response({**info, "pages": pages})
 
 
 async def icon(request: web.Request) -> web.Response:
@@ -151,6 +156,7 @@ async def manage(request: web.Request) -> web.Response:
     action = request.match_info["action"]
 
     def run() -> Any:
+        store.scan()
         if action == "create":
             starter = data.get("starter", True) is True
             return asdict(store.create(slug, data.get("title"), starter))
@@ -254,8 +260,11 @@ def make_app(store: Store, lock: asyncio.Lock, icons: dict, managing: bool) -> w
 async def main() -> None:
     """Run both servers until the add-on is stopped."""
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
-    store = Store(Path(os.environ.get("DATA_DIR", "/data")))
-    store.import_integration(Path(os.environ.get("HASS_CONFIG", "/homeassistant")))
+    try:
+        store = open_store(Path("/data"), Path("/homeassistant"))
+    except (LocationError, PageError) as err:
+        _LOGGER.error("%s", err)
+        raise SystemExit(1) from None
     icons = json.loads(gzip.decompress((APP / "icons.json.gz").read_bytes()))
     lock = asyncio.Lock()
     runners = []
